@@ -16,6 +16,7 @@ def list_recipes():
 @cache.cached(timeout=60, key_prefix="recipe_stats")
 def recipe_stats():
     # Cached for 60 seconds: public data only, so one cached copy serves everyone.
+    # Every recipe write clears it (recipe_service._recipes_changed).
     return jsonify(recipe_service.recipe_stats())
 
 

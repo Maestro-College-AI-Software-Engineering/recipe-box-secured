@@ -20,7 +20,10 @@ For up to 60 seconds after a recipe is created, edited, made private or
 deleted, /recipes/stats can still show the old numbers. That is acceptable for
 statistics: nobody acts on an exact count, and nothing private is in them (they
 count public recipes only, so one cached copy is safe to serve to every
-caller). Lesson 8 clears the cache when recipes change.
+caller). Since Lesson 8, every recipe create, edit and delete clears the cached
+copy at once (`_recipes_changed` in `app/services/recipe_service.py`), so a
+write followed by a read is always correct; the 60-second timeout is now only
+a backstop.
 
 ## Not cached
 The recipe list and single recipes: their answers depend on who is asking

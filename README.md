@@ -1,7 +1,7 @@
-# Recipe Box API: checkpoint for BE105 Unit 2, Lesson 8
+# Recipe Box API: checkpoint for BE105 Unit 2, Lesson 9
 
-This is the recipe API **as it stands at the start of BE105 Unit 2, Lesson 8
-("Invalidating cached data on writes")**, which is the end of Lesson 7: Flask-Caching (SimpleCache) attached through `app/extensions.py`, and one expensive read cached, `GET /recipes/stats` (statistics over the public recipes), for 60 seconds. `CACHING_NOTES.md` records how to measure it and what freshness was traded away. Writes to recipes do nothing about the cache yet, so the statistics can be stale: Lesson 8 starts by reproducing that.
+This is the recipe API **as it stands at the start of BE105 Unit 2, Lesson 9
+("Rate limiting sensitive endpoints")**, which is the end of Lesson 8: every recipe create, edit and delete clears the cached statistics, so a write followed by a read is correct at once. `NEVER_CACHE.md` lists the endpoints that must never be cached, with a reason each. Login and register are not limited yet.
 
 Use it if your own project is missing, broken, or has drifted from the
 course's Flask project. Save your own work first (commit it, or keep the
@@ -10,8 +10,8 @@ folder under another name).
 ## Start from this checkpoint
 
 ```
-git clone --branch be105-u2-l8 https://github.com/Maestro-College-AI-Software-Engineering/recipe-box-secured.git recipe-box-u2-l8
-cd recipe-box-u2-l8
+git clone --branch be105-u2-l9 https://github.com/Maestro-College-AI-Software-Engineering/recipe-box-secured.git recipe-box-u2-l9
+cd recipe-box-u2-l9
 git switch -c my-work
 python -m venv venv
 source venv/bin/activate        # Windows: venv\Scripts\activate
@@ -52,4 +52,5 @@ app/services/            recipe_service.py, auth_service.py (the business rules,
 app/routes/              auth.py, recipes.py (HTTP in, JSON out)
 app/middleware.py        the before_request token check and the decorators
 CACHING_NOTES.md         what is cached, how to measure it, what freshness was traded
+NEVER_CACHE.md           endpoints that must never be cached, with reasons
 ```

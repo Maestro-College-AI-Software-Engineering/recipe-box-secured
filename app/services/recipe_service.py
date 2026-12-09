@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 
 from sqlalchemy.exc import IntegrityError
 
-from ..extensions import db
+from ..extensions import cache, db
 from ..models import Recipe, User
 from . import ServiceError
 
@@ -81,6 +81,15 @@ def _servings(data):
     return value
 
 
+STATS_CACHE_KEY = "recipe_stats"  # the key /recipes/stats is cached under
+
+
+def _recipes_changed():
+    """Any write to recipes makes the cached statistics wrong: clear them now,
+    at the moment the data changes, instead of waiting for the timeout."""
+    cache.delete(STATS_CACHE_KEY)
+
+
 def _commit_or_conflict():
     """Make the change permanent; a duplicate title rolls it back as a 409."""
     try:
@@ -88,6 +97,7 @@ def _commit_or_conflict():
     except IntegrityError:
         db.session.rollback()
         raise ServiceError("a recipe with that title already exists", 409)
+    _recipes_changed()
 
 
 def create_recipe(data, user):
@@ -139,3 +149,4 @@ def delete_recipe(recipe_id, user):
         raise ServiceError("you can only delete your own recipes", 403)
     db.session.delete(recipe)
     db.session.commit()
+    _recipes_changed()
