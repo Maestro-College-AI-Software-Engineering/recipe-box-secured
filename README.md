@@ -1,12 +1,11 @@
-# Recipe Box API: checkpoint for BE105 Unit 1, Lesson 8
+# Recipe Box API: checkpoint for BE105 Unit 2, Lesson 1
 
-This is the recipe API **as it stands at the start of BE105 Unit 1, Lesson 8
-("Give routes one job")**: a package with an application factory
-(`create_app(config_name)`), configuration classes, secrets in `.env`, and two
-blueprints. The route handlers in `app/routes/auth.py` and `app/routes/recipes.py`
-still parse the request, run the sqlite3 queries and build the response in one
-body, and the `before_request` check and the ownership/admin decorators are still
-in `app/__init__.py`. Lesson 8 separates them.
+This is the recipe API **as it stands at the start of BE105 Unit 2, Lesson 1
+("Wire Flask-SQLAlchemy with init_app")**, which is the end of Unit 1: an
+application factory, configuration classes, blueprints for auth and recipes,
+services, a data module and middleware, with every query still hand-written
+in sqlite3. The database file is still `recipes.db` beside `wsgi.py`;
+Lesson 1 moves it into `instance/`.
 
 Use it if your own project is missing, broken, or has drifted from the
 course's Flask + sqlite3 project. Save your own work first (commit it, or keep
@@ -15,8 +14,8 @@ the folder under another name).
 ## Start from this checkpoint
 
 ```
-git clone --branch be105-u1-l8 https://github.com/Maestro-College-AI-Software-Engineering/recipe-box-secured.git recipe-box-u1-l8
-cd recipe-box-u1-l8
+git clone --branch be105-u2-l1 https://github.com/Maestro-College-AI-Software-Engineering/recipe-box-secured.git recipe-box-u2-l1
+cd recipe-box-u2-l1
 git switch -c my-work
 python -m venv venv
 source venv/bin/activate        # Windows: venv\Scripts\activate
@@ -41,10 +40,18 @@ bob / bob-pass-123.
 
 ```
 wsgi.py                  create_app("development")
-.env.example             JWT_SECRET, DATABASE_PATH, FLASK_DEBUG
-init_db.py               creates and seeds recipes.db
+.env.example             JWT_SECRET, DATABASE_PATH, TEST_DATABASE_PATH, FLASK_DEBUG
+init_db.py               creates and seeds the database
+check_testing_app.py     the Unit 1 Lesson 9 test script (a second app for testing)
 REFACTOR_PLAN.md         the acceptance list
-app/__init__.py          create_app(config_name), database helpers, token check, decorators
+app/__init__.py          create_app(config_name)
 app/config.py            Config, DevelopmentConfig, TestingConfig, ProductionConfig
-app/routes/              auth.py, recipes.py (handlers with their SQL inline)
+app/db.py                sqlite3 connection helpers and init_db(app)
+app/models.py            every SQL query (users and recipes)
+app/services/            recipe_service.py, auth_service.py (the business rules)
+app/routes/              auth.py, recipes.py (HTTP in, JSON out)
+app/middleware.py        the before_request token check and the decorators
 ```
+
+The Unit 1 challenge also asks for one new endpoint of your choice; this
+checkpoint doesn't include one.

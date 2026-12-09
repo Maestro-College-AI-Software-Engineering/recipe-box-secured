@@ -1,0 +1,82 @@
+"""Business rules for recipes: who may see, create, change and delete what."""
+
+from .. import models
+from . import ServiceError
+
+
+def is_owner_or_admin(user, recipe):
+    return user is not None and (
+        user["id"] == recipe["user_id"] or user["role"] == "admin"
+    )
+
+
+def list_recipes(user):
+    """Public recipes for everyone; a logged-in user also sees their own private
+    ones; an admin sees everything."""
+    if user is None:
+        rows = models.public_recipes()
+    elif user["role"] == "admin":
+        rows = models.all_recipes()
+    else:
+        rows = models.recipes_visible_to(user["id"])
+    return [models.recipe_to_dict(r) for r in rows]
+
+
+def get_recipe(recipe_id, user):
+    row = models.find_recipe(recipe_id)
+    if row is None:
+        raise ServiceError("recipe not found", 404)
+    if not row["is_public"]:
+        if user is None:
+            raise ServiceError("authentication required", 401)
+        if not is_owner_or_admin(user, row):
+            raise ServiceError("this recipe is private", 403)
+    return models.recipe_to_dict(row)
+
+
+def create_recipe(data, user):
+    if not data or not data.get("title") or not data.get("ingredients"):
+        raise ServiceError("title and ingredients are required", 400)
+    try:
+        new_id = models.insert_recipe(
+            data["title"],
+            data["ingredients"],
+            data.get("instructions", ""),
+            1 if data.get("is_public", True) else 0,
+            user["id"],
+        )
+    except models.DuplicateError:
+        raise ServiceError("a recipe with that title already exists", 409)
+    return models.recipe_to_dict(models.find_recipe(new_id))
+
+
+def update_recipe(recipe_id, data, user):
+    row = models.find_recipe(recipe_id)
+    if row is None:
+        raise ServiceError("recipe not found", 404)
+    if not is_owner_or_admin(user, row):
+        raise ServiceError("you can only edit your own recipes", 403)
+    if not data:
+        raise ServiceError("a JSON body is required", 400)
+    changes = {}
+    for column in ("title", "ingredients", "instructions"):
+        if column in data:
+            changes[column] = data[column]
+    if "is_public" in data:
+        changes["is_public"] = 1 if data["is_public"] else 0
+    if not changes:
+        raise ServiceError("nothing to update", 400)
+    try:
+        models.update_recipe(recipe_id, changes)
+    except models.DuplicateError:
+        raise ServiceError("a recipe with that title already exists", 409)
+    return models.recipe_to_dict(models.find_recipe(recipe_id))
+
+
+def delete_recipe(recipe_id, user):
+    row = models.find_recipe(recipe_id)
+    if row is None:
+        raise ServiceError("recipe not found", 404)
+    if not is_owner_or_admin(user, row):
+        raise ServiceError("you can only delete your own recipes", 403)
+    models.delete_recipe(recipe_id)

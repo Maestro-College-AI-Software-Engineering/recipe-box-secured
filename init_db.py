@@ -1,12 +1,20 @@
-"""Create and seed recipes.db. Run once after cloning: python init_db.py
+"""Create and seed the database. Run once after cloning: python init_db.py
 
-Seeds three demo accounts (see README) and three recipes, one of them private.
+Creates the users and recipes tables in the file DATABASE_PATH (.env) points at,
+then seeds three demo accounts and three recipes, one of them private.
 Passwords are stored ONLY as werkzeug hashes.
 """
 
+import os
 import sqlite3
+from pathlib import Path
 
+from dotenv import load_dotenv
 from werkzeug.security import generate_password_hash
+
+BASE_DIR = Path(__file__).resolve().parent
+load_dotenv(BASE_DIR / ".env")
+DATABASE = BASE_DIR / os.environ.get("DATABASE_PATH", "recipes.db")
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS users (
@@ -57,7 +65,8 @@ RECIPES = [
     ),
 ]
 
-connection = sqlite3.connect("recipes.db")
+DATABASE.parent.mkdir(parents=True, exist_ok=True)
+connection = sqlite3.connect(DATABASE)
 connection.execute("PRAGMA foreign_keys = ON")
 connection.executescript(SCHEMA)
 
@@ -77,8 +86,8 @@ if existing_users == 0:
         [(t, i, s, p, ids[owner]) for (t, i, s, p, owner) in RECIPES],
     )
     connection.commit()
-    print(f"Created recipes.db: {len(USERS)} users and {len(RECIPES)} recipes.")
+    print(f"Created {DATABASE.relative_to(BASE_DIR)}: {len(USERS)} users and {len(RECIPES)} recipes.")
     print("Demo logins: " + ", ".join(f"{u} / {p}" for (u, p, _) in USERS))
 else:
-    print(f"recipes.db already has {existing_users} users - nothing to do.")
+    print(f"{DATABASE.relative_to(BASE_DIR)} already has {existing_users} users - nothing to do.")
 connection.close()
