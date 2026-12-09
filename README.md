@@ -1,7 +1,7 @@
-# Recipe Box API: checkpoint for BE105 Unit 2, Lesson 7
+# Recipe Box API: checkpoint for BE105 Unit 2, Lesson 8
 
-This is the recipe API **as it stands at the start of BE105 Unit 2, Lesson 7
-("Caching expensive reads")**, which is the end of Lesson 6: one new column, `servings` (optional, a positive whole number), on recipes, with its generated migration applied on top of the baseline. Recipe responses include `servings`.
+This is the recipe API **as it stands at the start of BE105 Unit 2, Lesson 8
+("Invalidating cached data on writes")**, which is the end of Lesson 7: Flask-Caching (SimpleCache) attached through `app/extensions.py`, and one expensive read cached, `GET /recipes/stats` (statistics over the public recipes), for 60 seconds. `CACHING_NOTES.md` records how to measure it and what freshness was traded away. Writes to recipes do nothing about the cache yet, so the statistics can be stale: Lesson 8 starts by reproducing that.
 
 Use it if your own project is missing, broken, or has drifted from the
 course's Flask project. Save your own work first (commit it, or keep the
@@ -10,8 +10,8 @@ folder under another name).
 ## Start from this checkpoint
 
 ```
-git clone --branch be105-u2-l7 https://github.com/Maestro-College-AI-Software-Engineering/recipe-box-secured.git recipe-box-u2-l7
-cd recipe-box-u2-l7
+git clone --branch be105-u2-l8 https://github.com/Maestro-College-AI-Software-Engineering/recipe-box-secured.git recipe-box-u2-l8
+cd recipe-box-u2-l8
 git switch -c my-work
 python -m venv venv
 source venv/bin/activate        # Windows: venv\Scripts\activate
@@ -29,6 +29,8 @@ curl -s -X POST http://127.0.0.1:5000/login -H "Content-Type: application/json" 
 curl -s http://127.0.0.1:5000/recipes -H "Authorization: Bearer <token from login>"
 ```
 
+The cached read: `curl -s http://127.0.0.1:5000/recipes/stats` (run it twice; `computed_at` stays the same while cached).
+
 Demo accounts (from `init_db.py`): admin / admin-pass-123, alice / alice-pass-123,
 bob / bob-pass-123.
 
@@ -44,9 +46,10 @@ check_testing_app.py     the Unit 1 Lesson 9 test script (a second app for testi
 REFACTOR_PLAN.md         the acceptance list
 app/__init__.py          create_app(config_name)
 app/config.py            Config, DevelopmentConfig, TestingConfig, ProductionConfig
-app/extensions.py        db, migrate; plus the SQLite foreign-key switch
+app/extensions.py        db, migrate, cache; plus the SQLite foreign-key switch
 app/models.py            User and Recipe, with the foreign key and the one-to-many relationship
 app/services/            recipe_service.py, auth_service.py (the business rules, through the ORM)
 app/routes/              auth.py, recipes.py (HTTP in, JSON out)
 app/middleware.py        the before_request token check and the decorators
+CACHING_NOTES.md         what is cached, how to measure it, what freshness was traded
 ```

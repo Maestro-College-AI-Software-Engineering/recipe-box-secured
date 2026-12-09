@@ -3,6 +3,8 @@
 Every read and write goes through the ORM session.
 """
 
+from datetime import datetime, timezone
+
 from sqlalchemy.exc import IntegrityError
 
 from ..extensions import db
@@ -28,6 +30,30 @@ def list_recipes(user):
             (Recipe.is_public == 1) | Recipe.owner.has(User.id == user["id"])
         )
     return [recipe.to_dict() for recipe in db.session.scalars(query)]
+
+
+def recipe_stats():
+    """An aggregation over the public recipes: per-owner counts and the average
+    number of ingredients. It reads every public recipe on every call, which is
+    what makes it the expensive read this API caches (see CACHING_NOTES.md)."""
+    public = db.session.scalars(
+        db.select(Recipe).where(Recipe.is_public == 1).order_by(Recipe.id)
+    ).all()
+    by_owner = {}
+    ingredient_counts = []
+    for recipe in public:
+        entry = by_owner.setdefault(
+            recipe.owner.id, {"user_id": recipe.owner.id, "username": recipe.owner.username, "recipes": 0}
+        )
+        entry["recipes"] += 1
+        ingredient_counts.append(len([i for i in recipe.ingredients.split(",") if i.strip()]))
+    average = round(sum(ingredient_counts) / len(ingredient_counts), 1) if ingredient_counts else 0
+    return {
+        "public_recipes": len(public),
+        "average_ingredients": average,
+        "by_owner": sorted(by_owner.values(), key=lambda e: (-e["recipes"], e["user_id"])),
+        "computed_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+    }
 
 
 def _find(recipe_id):

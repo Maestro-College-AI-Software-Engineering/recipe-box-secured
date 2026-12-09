@@ -1,5 +1,6 @@
 from flask import Blueprint, g, jsonify, request
 
+from ..extensions import cache
 from ..middleware import login_required
 from ..services import recipe_service
 
@@ -9,6 +10,13 @@ recipes_bp = Blueprint("recipes", __name__)
 @recipes_bp.get("")
 def list_recipes():
     return jsonify(recipe_service.list_recipes(g.current_user))
+
+
+@recipes_bp.get("/stats")
+@cache.cached(timeout=60, key_prefix="recipe_stats")
+def recipe_stats():
+    # Cached for 60 seconds: public data only, so one cached copy serves everyone.
+    return jsonify(recipe_service.recipe_stats())
 
 
 @recipes_bp.get("/<int:recipe_id>")

@@ -1,0 +1,27 @@
+# Caching notes (Unit 2 Lesson 7)
+
+## What is cached
+GET /recipes/stats: the public-recipe statistics (count, per-owner counts,
+average number of ingredients). It reads every public recipe on every call, so
+its cost grows with the data. Cached for 60 seconds with SimpleCache under the
+key `recipe_stats`.
+
+## Measure it
+Run the same request twice and compare the times (the first call is cold, the
+second is served from the cache; `computed_at` stays the same while cached):
+
+```
+curl -s -o /dev/null -w "%{time_total}\n" http://127.0.0.1:5000/recipes/stats
+curl -s -o /dev/null -w "%{time_total}\n" http://127.0.0.1:5000/recipes/stats
+```
+
+## What freshness we traded away
+For up to 60 seconds after a recipe is created, edited, made private or
+deleted, /recipes/stats can still show the old numbers. That is acceptable for
+statistics: nobody acts on an exact count, and nothing private is in them (they
+count public recipes only, so one cached copy is safe to serve to every
+caller). Lesson 8 clears the cache when recipes change.
+
+## Not cached
+The recipe list and single recipes: their answers depend on who is asking
+(private recipes), and an edit must show up at once.
