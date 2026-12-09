@@ -1,6 +1,5 @@
 from flask import Flask, jsonify
 
-from . import db as sqlite_db
 from .config import config_by_name
 from .extensions import db
 from .middleware import load_current_user
@@ -19,8 +18,7 @@ def create_app(config_name="development"):
             "JWT_SECRET is not set. Copy .env.example to .env and put a long random secret in it."
         )
 
-    db.init_app(app)  # the ORM: attached here, configured by SQLALCHEMY_DATABASE_URI
-    sqlite_db.init_app(app)  # the sqlite3 helpers the queries still use
+    db.init_app(app)
     app.before_request(load_current_user)
     app.register_error_handler(ServiceError, handle_service_error)
 
