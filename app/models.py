@@ -1,8 +1,43 @@
-"""Data access for users and recipes: every SQL string in the app lives here."""
+"""Users and recipes.
+
+The ORM classes below match the existing tables column for column. Every query
+still goes through the hand-written sqlite3 functions further down; Lessons 2
+and 3 port them to the ORM.
+"""
 
 import sqlite3
 
 from .db import get_db
+from .extensions import db
+
+
+class User(db.Model):
+    __tablename__ = "users"
+
+    id = db.Column(db.Integer, primary_key=True)
+    username = db.Column(db.Text, nullable=False, unique=True)
+    password_hash = db.Column(db.Text, nullable=False)
+    role = db.Column(db.Text, nullable=False, default="user")
+
+    def __repr__(self):
+        return f"<User {self.id} {self.username}>"
+
+
+class Recipe(db.Model):
+    __tablename__ = "recipes"
+
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.Text, nullable=False, unique=True)
+    ingredients = db.Column(db.Text, nullable=False)
+    instructions = db.Column(db.Text, nullable=False, default="")
+    is_public = db.Column(db.Integer, nullable=False, default=1)
+    user_id = db.Column(db.Integer, nullable=False)  # the owner; Lesson 4 adds the foreign key
+
+    def __repr__(self):
+        return f"<Recipe {self.id} {self.title}>"
+
+
+# --- hand-written queries (sqlite3), still used by every route ------------------
 
 
 class DuplicateError(Exception):

@@ -1,11 +1,11 @@
-# Recipe Box API: checkpoint for BE105 Unit 2, Lesson 1
+# Recipe Box API: checkpoint for BE105 Unit 2, Lesson 2
 
-This is the recipe API **as it stands at the start of BE105 Unit 2, Lesson 1
-("Wire Flask-SQLAlchemy with init_app")**, which is the end of Unit 1: an
-application factory, configuration classes, blueprints for auth and recipes,
-services, a data module and middleware, with every query still hand-written
-in sqlite3. The database file is still `recipes.db` beside `wsgi.py`;
-Lesson 1 moves it into `instance/`.
+This is the recipe API **as it stands at the start of BE105 Unit 2, Lesson 2
+("Read rows without writing SQL")**, which is the end of Lesson 1: the Unit 1
+package with the database in `instance/recipes.db`, Flask-SQLAlchemy attached
+through `app/extensions.py` and `init_app`, and `User` and `Recipe` model classes
+matching the tables. Every endpoint still reads and writes through the
+hand-written sqlite3 queries; Lesson 2 ports the recipe reads.
 
 Use it if your own project is missing, broken, or has drifted from the
 course's Flask + sqlite3 project. Save your own work first (commit it, or keep
@@ -14,8 +14,8 @@ the folder under another name).
 ## Start from this checkpoint
 
 ```
-git clone --branch be105-u2-l1 https://github.com/Maestro-College-AI-Software-Engineering/recipe-box-secured.git recipe-box-u2-l1
-cd recipe-box-u2-l1
+git clone --branch be105-u2-l2 https://github.com/Maestro-College-AI-Software-Engineering/recipe-box-secured.git recipe-box-u2-l2
+cd recipe-box-u2-l2
 git switch -c my-work
 python -m venv venv
 source venv/bin/activate        # Windows: venv\Scripts\activate
@@ -41,17 +41,28 @@ bob / bob-pass-123.
 ```
 wsgi.py                  create_app("development")
 .env.example             JWT_SECRET, DATABASE_PATH, TEST_DATABASE_PATH, FLASK_DEBUG
+instance/                the database files (created by init_db.py, gitignored)
 init_db.py               creates and seeds the database
 check_testing_app.py     the Unit 1 Lesson 9 test script (a second app for testing)
 REFACTOR_PLAN.md         the acceptance list
 app/__init__.py          create_app(config_name)
 app/config.py            Config, DevelopmentConfig, TestingConfig, ProductionConfig
+app/extensions.py        db = SQLAlchemy()
 app/db.py                sqlite3 connection helpers and init_db(app)
-app/models.py            every SQL query (users and recipes)
+app/models.py            User and Recipe model classes, plus every SQL query (users and recipes)
 app/services/            recipe_service.py, auth_service.py (the business rules)
 app/routes/              auth.py, recipes.py (HTTP in, JSON out)
 app/middleware.py        the before_request token check and the decorators
 ```
 
-The Unit 1 challenge also asks for one new endpoint of your choice; this
-checkpoint doesn't include one.
+Check the database: `sqlite3 instance/recipes.db ".tables"` lists `recipes` and `users`.
+
+List rows through the models:
+
+```
+flask --app wsgi shell
+>>> from app.models import User, Recipe
+>>> from app.extensions import db
+>>> db.session.scalars(db.select(User)).all()
+>>> db.session.scalars(db.select(Recipe)).all()
+```

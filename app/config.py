@@ -12,11 +12,18 @@ def project_path(relative):
     return str(BASE_DIR / relative)
 
 
+def sqlite_uri(path):
+    # An absolute path: Flask-SQLAlchemy would read a relative sqlite:/// path
+    # from inside instance/ and silently create an empty file there.
+    return "sqlite:///" + path
+
+
 class Config:
     JWT_SECRET = os.environ.get("JWT_SECRET")
     JWT_ALGORITHM = "HS256"
     TOKEN_TTL_MINUTES = 60
-    DATABASE = project_path(os.environ.get("DATABASE_PATH", "recipes.db"))
+    DATABASE = project_path(os.environ.get("DATABASE_PATH", "instance/recipes.db"))
+    SQLALCHEMY_DATABASE_URI = sqlite_uri(DATABASE)
     DEBUG = os.environ.get("FLASK_DEBUG") == "1"
 
 
@@ -26,7 +33,8 @@ class DevelopmentConfig(Config):
 
 class TestingConfig(Config):
     TESTING = True
-    DATABASE = project_path(os.environ.get("TEST_DATABASE_PATH", "test.db"))
+    DATABASE = project_path(os.environ.get("TEST_DATABASE_PATH", "instance/test.db"))
+    SQLALCHEMY_DATABASE_URI = sqlite_uri(DATABASE)
 
 
 class ProductionConfig(Config):
