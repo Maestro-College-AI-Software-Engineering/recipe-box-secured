@@ -1,38 +1,20 @@
-"""Create and seed the database. Run once after cloning: python init_db.py
+"""Create the database from migrations/ and seed it. Run once after cloning:
+    python init_db.py
 
-Creates the users and recipes tables in the file DATABASE_PATH (.env) points at,
-then seeds three demo accounts and three recipes, one of them private.
+Applies every recorded migration to the file DATABASE_PATH (.env) points at
+(the same as `flask --app wsgi db upgrade`), then seeds three demo accounts and
+three recipes, one of them private, if the database has no users yet.
 Passwords are stored ONLY as werkzeug hashes.
 """
 
-import os
-import sqlite3
 from pathlib import Path
 
-from dotenv import load_dotenv
+from flask_migrate import upgrade
 from werkzeug.security import generate_password_hash
 
-BASE_DIR = Path(__file__).resolve().parent
-load_dotenv(BASE_DIR / ".env")
-DATABASE = BASE_DIR / os.environ.get("DATABASE_PATH", "recipes.db")
-
-SCHEMA = """
-CREATE TABLE IF NOT EXISTS users (
-    id INTEGER PRIMARY KEY,
-    username TEXT NOT NULL UNIQUE,
-    password_hash TEXT NOT NULL,
-    role TEXT NOT NULL DEFAULT 'user'
-);
-
-CREATE TABLE IF NOT EXISTS recipes (
-    id INTEGER PRIMARY KEY,
-    title TEXT NOT NULL UNIQUE,
-    ingredients TEXT NOT NULL,
-    instructions TEXT NOT NULL DEFAULT '',
-    is_public INTEGER NOT NULL DEFAULT 1,
-    user_id INTEGER NOT NULL REFERENCES users(id)
-);
-"""
+from app import create_app
+from app.extensions import db
+from app.models import Recipe, User
 
 USERS = [
     ("admin", "admin-pass-123", "admin"),
@@ -65,29 +47,32 @@ RECIPES = [
     ),
 ]
 
-DATABASE.parent.mkdir(parents=True, exist_ok=True)
-connection = sqlite3.connect(DATABASE)
-connection.execute("PRAGMA foreign_keys = ON")
-connection.executescript(SCHEMA)
+app = create_app("development")
+database = Path(app.config["DATABASE"])
+database.parent.mkdir(parents=True, exist_ok=True)
 
-existing_users = connection.execute("SELECT COUNT(*) FROM users").fetchone()[0]
-if existing_users == 0:
-    connection.executemany(
-        "INSERT INTO users (username, password_hash, role) VALUES (?, ?, ?)",
-        [(u, generate_password_hash(p), r) for (u, p, r) in USERS],
-    )
-    ids = {
-        row[0]: row[1]
-        for row in connection.execute("SELECT username, id FROM users")
-    }
-    connection.executemany(
-        "INSERT INTO recipes (title, ingredients, instructions, is_public, user_id)"
-        " VALUES (?, ?, ?, ?, ?)",
-        [(t, i, s, p, ids[owner]) for (t, i, s, p, owner) in RECIPES],
-    )
-    connection.commit()
-    print(f"Created {DATABASE.relative_to(BASE_DIR)}: {len(USERS)} users and {len(RECIPES)} recipes.")
-    print("Demo logins: " + ", ".join(f"{u} / {p}" for (u, p, _) in USERS))
-else:
-    print(f"{DATABASE.relative_to(BASE_DIR)} already has {existing_users} users - nothing to do.")
-connection.close()
+with app.app_context():
+    upgrade()  # brings the database to the latest migration
+    existing = db.session.scalar(db.select(db.func.count()).select_from(User))
+    if existing == 0:
+        users = {}
+        for username, password, role in USERS:
+            users[username] = User(
+                username=username, password_hash=generate_password_hash(password), role=role
+            )
+            db.session.add(users[username])
+        for title, ingredients, instructions, is_public, owner in RECIPES:
+            db.session.add(
+                Recipe(
+                    title=title,
+                    ingredients=ingredients,
+                    instructions=instructions,
+                    is_public=is_public,
+                    owner=users[owner],
+                )
+            )
+        db.session.commit()
+        print(f"Created {database.name}: {len(USERS)} users and {len(RECIPES)} recipes.")
+        print("Demo logins: " + ", ".join(f"{u} / {p}" for (u, p, _) in USERS))
+    else:
+        print(f"{database.name} already has {existing} users - nothing to do.")

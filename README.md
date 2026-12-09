@@ -1,7 +1,7 @@
-# Recipe Box API: checkpoint for BE105 Unit 2, Lesson 5
+# Recipe Box API: checkpoint for BE105 Unit 2, Lesson 6
 
-This is the recipe API **as it stands at the start of BE105 Unit 2, Lesson 5
-("Set up migrations on a live database")**, which is the end of Lesson 4: `Recipe.user_id` is a foreign key to `users.id`, `User.recipes` and `Recipe.owner` form a one-to-many relationship, and the ownership check and the owner-filtered listing navigate it. SQLite enforces the foreign key (see `app/extensions.py`). There is no `migrations/` folder yet; `init_db.py` creates the tables by hand, as Unit 1 did, which is the database Lesson 5 starts from.
+This is the recipe API **as it stands at the start of BE105 Unit 2, Lesson 6
+("Change a model, generate a migration")**, which is the end of Lesson 5: Flask-Migrate attached through `app/extensions.py` and `init_app`, and `migrations/` holding the baseline revision that creates both tables. No schema change is pending. From this checkpoint on, `init_db.py` builds the database by applying the migrations, so it starts at the baseline.
 
 Use it if your own project is missing, broken, or has drifted from the
 course's Flask project. Save your own work first (commit it, or keep the
@@ -10,8 +10,8 @@ folder under another name).
 ## Start from this checkpoint
 
 ```
-git clone --branch be105-u2-l5 https://github.com/Maestro-College-AI-Software-Engineering/recipe-box-secured.git recipe-box-u2-l5
-cd recipe-box-u2-l5
+git clone --branch be105-u2-l6 https://github.com/Maestro-College-AI-Software-Engineering/recipe-box-secured.git recipe-box-u2-l6
+cd recipe-box-u2-l6
 git switch -c my-work
 python -m venv venv
 source venv/bin/activate        # Windows: venv\Scripts\activate
@@ -38,12 +38,13 @@ bob / bob-pass-123.
 wsgi.py                  create_app("development")
 .env.example             JWT_SECRET, DATABASE_PATH, TEST_DATABASE_PATH, FLASK_DEBUG
 instance/                the database files (created by init_db.py, gitignored)
-init_db.py               creates and seeds the database
+init_db.py               applies migrations/ to the database, then seeds it
+migrations/              Flask-Migrate (Alembic): the baseline revision
 check_testing_app.py     the Unit 1 Lesson 9 test script (a second app for testing)
 REFACTOR_PLAN.md         the acceptance list
 app/__init__.py          create_app(config_name)
 app/config.py            Config, DevelopmentConfig, TestingConfig, ProductionConfig
-app/extensions.py        db = SQLAlchemy(), plus the SQLite foreign-key switch
+app/extensions.py        db, migrate; plus the SQLite foreign-key switch
 app/models.py            User and Recipe, with the foreign key and the one-to-many relationship
 app/services/            recipe_service.py, auth_service.py (the business rules, through the ORM)
 app/routes/              auth.py, recipes.py (HTTP in, JSON out)
