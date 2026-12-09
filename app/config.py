@@ -27,6 +27,8 @@ class Config:
     DEBUG = os.environ.get("FLASK_DEBUG") == "1"
     CACHE_TYPE = "SimpleCache"  # in-process memory; each running app has its own
     CACHE_DEFAULT_TIMEOUT = 60
+    RATELIMIT_STORAGE_URI = "memory://"  # in-process memory; resets when the app restarts
+    RATELIMIT_HEADERS_ENABLED = True
 
 
 class DevelopmentConfig(Config):
