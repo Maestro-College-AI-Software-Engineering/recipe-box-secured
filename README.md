@@ -1,11 +1,13 @@
-# Recipe Box API: checkpoint for BE105 Unit 2, Lesson 2
+# Recipe Box API: checkpoint for BE105 Unit 2, Lesson 3
 
-This is the recipe API **as it stands at the start of BE105 Unit 2, Lesson 2
-("Read rows without writing SQL")**, which is the end of Lesson 1: the Unit 1
-package with the database in `instance/recipes.db`, Flask-SQLAlchemy attached
-through `app/extensions.py` and `init_app`, and `User` and `Recipe` model classes
-matching the tables. Every endpoint still reads and writes through the
-hand-written sqlite3 queries; Lesson 2 ports the recipe reads.
+This is the recipe API **as it stands at the start of BE105 Unit 2, Lesson 3
+("Write rows through the ORM session")**, which is the end of Lesson 2: the
+database in `instance/recipes.db`, Flask-SQLAlchemy attached through
+`app/extensions.py`, `User` and `Recipe` model classes, and the recipe reads
+(the list and the single-recipe lookup, including the 404) running through
+the ORM in `app/services/recipe_service.py`. Recipe create, update and delete,
+and register and login, still call the sqlite3 queries in `app/models.py` and
+`app/db.py`; Lesson 3 ports them and deletes `app/db.py`.
 
 Use it if your own project is missing, broken, or has drifted from the
 course's Flask + sqlite3 project. Save your own work first (commit it, or keep
@@ -14,8 +16,8 @@ the folder under another name).
 ## Start from this checkpoint
 
 ```
-git clone --branch be105-u2-l2 https://github.com/Maestro-College-AI-Software-Engineering/recipe-box-secured.git recipe-box-u2-l2
-cd recipe-box-u2-l2
+git clone --branch be105-u2-l3 https://github.com/Maestro-College-AI-Software-Engineering/recipe-box-secured.git recipe-box-u2-l3
+cd recipe-box-u2-l3
 git switch -c my-work
 python -m venv venv
 source venv/bin/activate        # Windows: venv\Scripts\activate
@@ -49,8 +51,8 @@ app/__init__.py          create_app(config_name)
 app/config.py            Config, DevelopmentConfig, TestingConfig, ProductionConfig
 app/extensions.py        db = SQLAlchemy()
 app/db.py                sqlite3 connection helpers and init_db(app)
-app/models.py            User and Recipe model classes, plus every SQL query (users and recipes)
-app/services/            recipe_service.py, auth_service.py (the business rules)
+app/models.py            User and Recipe model classes, plus the SQL still used by writes and auth
+app/services/            recipe_service.py (reads through the ORM), auth_service.py
 app/routes/              auth.py, recipes.py (HTTP in, JSON out)
 app/middleware.py        the before_request token check and the decorators
 ```

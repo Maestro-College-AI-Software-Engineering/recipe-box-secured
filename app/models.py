@@ -1,8 +1,9 @@
 """Users and recipes.
 
 The ORM classes below match the existing tables column for column. Every query
-still goes through the hand-written sqlite3 functions further down; Lessons 2
-and 3 port them to the ORM.
+for recipe reads now goes through the ORM (app/services/recipe_service.py);
+recipe writes and every user query still use the hand-written sqlite3
+functions further down until Lesson 3.
 """
 
 import sqlite3
@@ -33,11 +34,21 @@ class Recipe(db.Model):
     is_public = db.Column(db.Integer, nullable=False, default=1)
     user_id = db.Column(db.Integer, nullable=False)  # the owner; Lesson 4 adds the foreign key
 
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "title": self.title,
+            "ingredients": self.ingredients,
+            "instructions": self.instructions,
+            "is_public": bool(self.is_public),
+            "user_id": self.user_id,
+        }
+
     def __repr__(self):
         return f"<Recipe {self.id} {self.title}>"
 
 
-# --- hand-written queries (sqlite3), still used by every route ------------------
+# --- hand-written queries (sqlite3): recipe writes and users, until Lesson 3 ----
 
 
 class DuplicateError(Exception):
@@ -63,24 +74,8 @@ def user_to_dict(row):
 # --- recipes --------------------------------------------------------------------
 
 
-def all_recipes():
-    return get_db().execute("SELECT * FROM recipes ORDER BY id").fetchall()
-
-
-def public_recipes():
-    return get_db().execute(
-        "SELECT * FROM recipes WHERE is_public = 1 ORDER BY id"
-    ).fetchall()
-
-
-def recipes_visible_to(user_id):
-    return get_db().execute(
-        "SELECT * FROM recipes WHERE is_public = 1 OR user_id = ? ORDER BY id",
-        (user_id,),
-    ).fetchall()
-
-
 def find_recipe(recipe_id):
+    # Used by the write paths (create, update, delete), which Lesson 3 ports.
     return get_db().execute(
         "SELECT * FROM recipes WHERE id = ?", (recipe_id,)
     ).fetchone()
