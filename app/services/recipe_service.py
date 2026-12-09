@@ -6,13 +6,14 @@ Every read and write goes through the ORM session.
 from sqlalchemy.exc import IntegrityError
 
 from ..extensions import db
-from ..models import Recipe
+from ..models import Recipe, User
 from . import ServiceError
 
 
 def is_owner_or_admin(user, recipe):
+    """Ownership is read through the relationship: the recipe's owner."""
     return user is not None and (
-        user["id"] == recipe.user_id or user["role"] == "admin"
+        recipe.owner.id == user["id"] or user["role"] == "admin"
     )
 
 
@@ -23,7 +24,9 @@ def list_recipes(user):
     if user is None:
         query = query.where(Recipe.is_public == 1)
     elif user["role"] != "admin":
-        query = query.where((Recipe.is_public == 1) | (Recipe.user_id == user["id"]))
+        query = query.where(
+            (Recipe.is_public == 1) | Recipe.owner.has(User.id == user["id"])
+        )
     return [recipe.to_dict() for recipe in db.session.scalars(query)]
 
 
@@ -56,12 +59,16 @@ def _commit_or_conflict():
 def create_recipe(data, user):
     if not data or not data.get("title") or not data.get("ingredients"):
         raise ServiceError("title and ingredients are required", 400)
+    owner = db.session.get(User, user["id"])
+    if owner is None:
+        # The token names a user who no longer exists: the foreign key would refuse the row.
+        raise ServiceError("authentication required", 401)
     recipe = Recipe(
         title=data["title"],
         ingredients=data["ingredients"],
         instructions=data.get("instructions", ""),
         is_public=1 if data.get("is_public", True) else 0,
-        user_id=user["id"],
+        owner=owner,
     )
     db.session.add(recipe)
     _commit_or_conflict()
