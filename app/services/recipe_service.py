@@ -47,6 +47,14 @@ def get_recipe(recipe_id, user):
     return recipe.to_dict()
 
 
+def _servings(data):
+    """servings is optional: a positive whole number, or null to clear it."""
+    value = data.get("servings")
+    if value is not None and (isinstance(value, bool) or not isinstance(value, int) or value < 1):
+        raise ServiceError("servings must be a positive whole number", 400)
+    return value
+
+
 def _commit_or_conflict():
     """Make the change permanent; a duplicate title rolls it back as a 409."""
     try:
@@ -68,6 +76,7 @@ def create_recipe(data, user):
         ingredients=data["ingredients"],
         instructions=data.get("instructions", ""),
         is_public=1 if data.get("is_public", True) else 0,
+        servings=_servings(data),
         owner=owner,
     )
     db.session.add(recipe)
@@ -88,6 +97,9 @@ def update_recipe(recipe_id, data, user):
             changed = True
     if "is_public" in data:
         recipe.is_public = 1 if data["is_public"] else 0
+        changed = True
+    if "servings" in data:
+        recipe.servings = _servings(data)
         changed = True
     if not changed:
         raise ServiceError("nothing to update", 400)

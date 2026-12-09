@@ -29,6 +29,7 @@ class Recipe(db.Model):
     ingredients = db.Column(db.Text, nullable=False)
     instructions = db.Column(db.Text, nullable=False, default="")
     is_public = db.Column(db.Integer, nullable=False, default=1)
+    servings = db.Column(db.Integer)  # added in Lesson 6 (optional)
     user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
 
     owner = db.relationship("User", back_populates="recipes")
@@ -40,6 +41,7 @@ class Recipe(db.Model):
             "ingredients": self.ingredients,
             "instructions": self.instructions,
             "is_public": bool(self.is_public),
+            "servings": self.servings,
             "user_id": self.user_id,
         }
 

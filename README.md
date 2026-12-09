@@ -1,7 +1,7 @@
-# Recipe Box API: checkpoint for BE105 Unit 2, Lesson 6
+# Recipe Box API: checkpoint for BE105 Unit 2, Lesson 7
 
-This is the recipe API **as it stands at the start of BE105 Unit 2, Lesson 6
-("Change a model, generate a migration")**, which is the end of Lesson 5: Flask-Migrate attached through `app/extensions.py` and `init_app`, and `migrations/` holding the baseline revision that creates both tables. No schema change is pending. From this checkpoint on, `init_db.py` builds the database by applying the migrations, so it starts at the baseline.
+This is the recipe API **as it stands at the start of BE105 Unit 2, Lesson 7
+("Caching expensive reads")**, which is the end of Lesson 6: one new column, `servings` (optional, a positive whole number), on recipes, with its generated migration applied on top of the baseline. Recipe responses include `servings`.
 
 Use it if your own project is missing, broken, or has drifted from the
 course's Flask project. Save your own work first (commit it, or keep the
@@ -10,8 +10,8 @@ folder under another name).
 ## Start from this checkpoint
 
 ```
-git clone --branch be105-u2-l6 https://github.com/Maestro-College-AI-Software-Engineering/recipe-box-secured.git recipe-box-u2-l6
-cd recipe-box-u2-l6
+git clone --branch be105-u2-l7 https://github.com/Maestro-College-AI-Software-Engineering/recipe-box-secured.git recipe-box-u2-l7
+cd recipe-box-u2-l7
 git switch -c my-work
 python -m venv venv
 source venv/bin/activate        # Windows: venv\Scripts\activate
@@ -39,7 +39,7 @@ wsgi.py                  create_app("development")
 .env.example             JWT_SECRET, DATABASE_PATH, TEST_DATABASE_PATH, FLASK_DEBUG
 instance/                the database files (created by init_db.py, gitignored)
 init_db.py               applies migrations/ to the database, then seeds it
-migrations/              Flask-Migrate (Alembic): the baseline revision
+migrations/              Flask-Migrate (Alembic): the baseline revision and the servings revision
 check_testing_app.py     the Unit 1 Lesson 9 test script (a second app for testing)
 REFACTOR_PLAN.md         the acceptance list
 app/__init__.py          create_app(config_name)
