@@ -4,9 +4,12 @@ from datetime import datetime, timedelta, timezone
 
 import jwt
 from flask import current_app
+from sqlalchemy.exc import IntegrityError
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from .. import models
+from ..extensions import db
+from ..models import User
 from . import ServiceError
 
 
@@ -35,11 +38,19 @@ def register(data):
     username, password = _credentials(data)
     if len(password) < 8:
         raise ServiceError("password must be at least 8 characters", 400)
-    try:
-        new_id = models.insert_user(username, generate_password_hash(password))
-    except models.DuplicateError:
+    existing = db.session.scalars(
+        db.select(User).filter_by(username=username)
+    ).first()
+    if existing:
         raise ServiceError("that username is taken", 409)
-    return models.user_to_dict(models.find_user(new_id))
+    user = User(username=username, password_hash=generate_password_hash(password))
+    db.session.add(user)
+    try:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        raise ServiceError("that username is taken", 409)
+    return {"id": user.id, "username": user.username, "role": user.role}
 
 
 def login(data):
