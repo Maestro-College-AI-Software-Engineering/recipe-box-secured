@@ -85,9 +85,10 @@ def update_recipe(recipe_id, data, user):
     return recipe.to_dict()
 
 def delete_recipe(recipe_id, user):
-    row = models.find_recipe(recipe_id)
-    if row is None:
+    recipe = db.session.get(Recipe, recipe_id)
+    if recipe is None:
         raise ServiceError("recipe not found", 404)
-    if not is_owner_or_admin(user, row):
+    if not is_owner_or_admin(user, recipe.to_dict()):
         raise ServiceError("you can only delete your own recipes", 403)
-    models.delete_recipe(recipe_id)
+    db.session.delete(recipe)
+    db.session.commit()
