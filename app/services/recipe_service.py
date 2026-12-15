@@ -1,4 +1,10 @@
+"""Business rules for recipes: who may see, create, change and delete what.
+
+Reads (the list and the single-recipe lookup) go through the ORM; create,
+update and delete still use the hand-written queries in models.py until Lesson 3.
+"""
 """Business rules for recipes: who may see, create, change and delete what."""
+from sqlalchemy.exc import IntegrityError
 
 from .. import models
 from ..extensions import db
