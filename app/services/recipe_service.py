@@ -1,5 +1,4 @@
 """Business rules for recipes: who may see, create, change and delete what."""
-from sqlalchemy.exc import IntegrityError
 
 from .. import models
 from ..extensions import db
@@ -15,25 +14,24 @@ def is_owner_or_admin(user, recipe):
 def list_recipes(user):
     """Public recipes for everyone; a logged-in user also sees their own private
     ones; an admin sees everything."""
+    query = db.select(Recipe).order_by(Recipe.id)
     if user is None:
-        rows = models.public_recipes()
-    elif user["role"] == "admin":
-        rows = models.all_recipes()
-    else:
-        rows = models.recipes_visible_to(user["id"])
-    return [models.recipe_to_dict(r) for r in rows]
+        query = query.where(Recipe.is_public == 1)
+    elif user["role"] != "admin":
+        query = query.where((Recipe.is_public == 1) | (Recipe.user_id == user["id"]))
+    return [recipe.to_dict() for recipe in db.session.scalars(query)]
 
 
 def get_recipe(recipe_id, user):
-    row = models.find_recipe(recipe_id)
-    if row is None:
+    recipe = db.session.get(Recipe, recipe_id)
+    if recipe is None:
         raise ServiceError("recipe not found", 404)
-    if not row["is_public"]:
+    if not recipe.is_public:
         if user is None:
             raise ServiceError("authentication required", 401)
-        if not is_owner_or_admin(user, row):
+        if not is_owner_or_admin(user, recipe.to_dict()):
             raise ServiceError("this recipe is private", 403)
-    return models.recipe_to_dict(row)
+    return recipe.to_dict()
 
 
 def create_recipe(data, user):
