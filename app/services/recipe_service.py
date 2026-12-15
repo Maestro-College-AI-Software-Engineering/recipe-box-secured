@@ -1,8 +1,10 @@
 """Business rules for recipes: who may see, create, change and delete what."""
+from sqlalchemy.exc import IntegrityError
 
 from .. import models
+from ..extensions import db
+from ..models import Recipe
 from . import ServiceError
-
 
 def is_owner_or_admin(user, recipe):
     return user is not None and (
@@ -37,17 +39,20 @@ def get_recipe(recipe_id, user):
 def create_recipe(data, user):
     if not data or not data.get("title") or not data.get("ingredients"):
         raise ServiceError("title and ingredients are required", 400)
+    recipe = Recipe(
+        title=data["title"],
+        ingredients=data["ingredients"],
+        instructions=data.get("instructions", ""),
+        is_public=1 if data.get("is_public", True) else 0,
+        user_id=user["id"],
+    )
+    db.session.add(recipe)
     try:
-        new_id = models.insert_recipe(
-            data["title"],
-            data["ingredients"],
-            data.get("instructions", ""),
-            1 if data.get("is_public", True) else 0,
-            user["id"],
-        )
-    except models.DuplicateError:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
         raise ServiceError("a recipe with that title already exists", 409)
-    return models.recipe_to_dict(models.find_recipe(new_id))
+    return recipe.to_dict()
 
 
 def update_recipe(recipe_id, data, user):
