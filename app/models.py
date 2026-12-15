@@ -81,38 +81,6 @@ def find_recipe(recipe_id):
     ).fetchone()
 
 
-def insert_recipe(title, ingredients, instructions, is_public, user_id):
-    db = get_db()
-    try:
-        cur = db.execute(
-            "INSERT INTO recipes (title, ingredients, instructions, is_public, user_id)"
-            " VALUES (?, ?, ?, ?, ?)",
-            (title, ingredients, instructions, is_public, user_id),
-        )
-        db.commit()
-    except sqlite3.IntegrityError:
-        raise DuplicateError()
-    return cur.lastrowid
-
-
-def update_recipe(recipe_id, changes):
-    db = get_db()
-    fields = ", ".join(f"{column} = ?" for column in changes)
-    try:
-        db.execute(
-            f"UPDATE recipes SET {fields} WHERE id = ?",
-            [*changes.values(), recipe_id],
-        )
-        db.commit()
-    except sqlite3.IntegrityError:
-        raise DuplicateError()
-
-
-def delete_recipe(recipe_id):
-    db = get_db()
-    db.execute("DELETE FROM recipes WHERE id = ?", (recipe_id,))
-    db.commit()
-
 
 # --- users ----------------------------------------------------------------------
 
