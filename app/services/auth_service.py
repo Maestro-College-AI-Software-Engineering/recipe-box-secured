@@ -55,18 +55,20 @@ def register(data):
 
 def login(data):
     username, password = _credentials(data)
-    row = models.find_user_by_username(username)
+    user = db.session.scalars(
+        db.select(User).filter_by(username=username)
+    ).first()
     # Same message whether the username or the password was wrong.
-    if row is None or not check_password_hash(row["password_hash"], password):
+    if user is None or not check_password_hash(user.password_hash, password):
         raise ServiceError("invalid username or password", 401)
+    user_info = {"id": user.id, "username": user.username, "role": user.role}
     ttl = current_app.config["TOKEN_TTL_MINUTES"]
     return {
-        "token": issue_token(row),
+        "token": issue_token(user_info),
         "token_type": "Bearer",
         "expires_in": ttl * 60,
-        "user": models.user_to_dict(row),
+        "user": user_info,
     }
-
 
 def list_users():
     return [models.user_to_dict(r) for r in models.all_users()]
