@@ -1,7 +1,10 @@
 from flask import Blueprint, g, jsonify, request
 
+from ..errors import ServiceError
 from ..middleware import login_required
+from ..models import Recipe, db
 from ..services import recipe_service
+from sqlalchemy.exc import IntegrityError
 
 recipes_bp = Blueprint("recipes", __name__)
 
@@ -18,9 +21,23 @@ def get_recipe(recipe_id):
 
 @recipes_bp.post("")
 @login_required
-def create_recipe():
-    recipe = recipe_service.create_recipe(request.get_json(silent=True), g.current_user)
-    return jsonify(recipe), 201
+def create_recipe(data, user):
+    if not data or not data.get("title") or not data.get("ingredients"):
+        raise ServiceError("title and ingredients are required", 400)
+    recipe = Recipe(
+        title=data["title"],
+        ingredients=data["ingredients"],
+        instructions=data.get("instructions", ""),
+        is_public=1 if data.get("is_public", True) else 0,
+        user_id=user["id"],
+    )
+    db.session.add(recipe)
+    try:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        raise ServiceError("a recipe with that title already exists", 409)
+    return recipe.to_dict()
 
 
 @recipes_bp.patch("/<int:recipe_id>")

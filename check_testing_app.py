@@ -9,7 +9,7 @@ the development database was not touched.
 
 import os
 
-from app import create_app
+from wsgi import create_app
 from app.db import get_db, init_db
 
 
